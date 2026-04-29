@@ -64,8 +64,8 @@ function initDataFiles() {
           {enemies: [{type: 'basic', count: 10}, {type: 'fast', count: 8}], delay: 500},
           {enemies: [{type: 'tank', count: 5}, {type: 'fast', count: 10}], delay: 600}
         ],
-        startGold: 200,
-        baseHealth: 15
+        startGold: 150,
+        baseHealth: 20
       }
     };
     fs.writeFileSync(LEVELS_FILE, JSON.stringify(levels, null, 2));

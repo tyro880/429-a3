@@ -287,8 +287,12 @@ class TowerDefenseGame {
   }
   
   update(deltaTime) {
-    if (this.isPaused || this.gameState === 'menu' || this.gameState === 'gameover') {
+    if (this.isPaused || this.gameState === 'menu' || this.gameState === 'gameover' || this.gameState === 'victory') {
       return;
+    }
+    
+    if (deltaTime > 100 || deltaTime <= 0) {
+      deltaTime = 16;
     }
     
     const dt = deltaTime * this.gameSpeed;
@@ -320,10 +324,9 @@ class TowerDefenseGame {
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
       
+      let currentSpeed = enemy.baseSpeed;
       if (Date.now() < enemy.slowEndTime) {
-        enemy.speed = enemy.baseSpeed * 0.5;
-      } else {
-        enemy.speed = enemy.baseSpeed;
+        currentSpeed = enemy.baseSpeed * 0.5;
       }
       
       if (enemy.pathIndex < this.currentLevel.path.length) {
@@ -335,11 +338,15 @@ class TowerDefenseGame {
         const dy = targetY - enemy.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
         
-        if (dist < enemy.speed * dt * 0.1) {
+        const moveSpeed = currentSpeed * dt * 0.06;
+        
+        if (dist < moveSpeed + 1) {
+          enemy.x = targetX;
+          enemy.y = targetY;
           enemy.pathIndex++;
         } else {
-          enemy.x += (dx / dist) * enemy.speed * dt * 0.1;
-          enemy.y += (dy / dist) * enemy.speed * dt * 0.1;
+          enemy.x += (dx / dist) * moveSpeed;
+          enemy.y += (dy / dist) * moveSpeed;
         }
       } else {
         this.baseHealth--;
@@ -415,9 +422,12 @@ class TowerDefenseGame {
       const bullet = this.bullets[i];
       
       let targetX, targetY;
+      let currentTarget = null;
+      
       if (bullet.target && this.enemies.includes(bullet.target)) {
         targetX = bullet.target.x;
         targetY = bullet.target.y;
+        currentTarget = bullet.target;
       } else {
         targetX = bullet.targetX;
         targetY = bullet.targetY;
@@ -427,35 +437,80 @@ class TowerDefenseGame {
       const dy = targetY - bullet.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
       
-      if (dist < bullet.speed * dt * 0.1) {
-        if (bullet.isSplash) {
+      const bulletSpeed = bullet.speed * dt * 0.06;
+      
+      let hit = false;
+      
+      if (bullet.isSplash) {
+        for (const enemy of this.enemies) {
+          const enemyDx = enemy.x - bullet.x;
+          const enemyDy = enemy.y - bullet.y;
+          const enemyDist = Math.sqrt(enemyDx * enemyDx + enemyDy * enemyDy);
+          
+          if (enemyDist < bulletSpeed + 10) {
+            hit = true;
+            for (const e of this.enemies) {
+              const eDx = e.x - bullet.x;
+              const eDy = e.y - bullet.y;
+              const eDist = Math.sqrt(eDx * eDx + eDy * eDy);
+              
+              if (eDist <= bullet.splashRadius) {
+                e.health -= bullet.damage;
+                this.createHitEffect(e.x, e.y, bullet.color);
+              }
+            }
+            this.createParticles(bullet.x, bullet.y, bullet.color, 20);
+            this.bullets.splice(i, 1);
+            break;
+          }
+        }
+      } else {
+        if (currentTarget) {
+          const enemyDx = currentTarget.x - bullet.x;
+          const enemyDy = currentTarget.y - bullet.y;
+          const enemyDist = Math.sqrt(enemyDx * enemyDx + enemyDy * enemyDy);
+          
+          if (enemyDist < bulletSpeed + currentTarget.size) {
+            hit = true;
+            currentTarget.health -= bullet.damage;
+            
+            if (bullet.slowEffect > 0) {
+              currentTarget.slowEndTime = Date.now() + bullet.slowDuration;
+            }
+            
+            this.createHitEffect(currentTarget.x, currentTarget.y, bullet.color);
+            this.bullets.splice(i, 1);
+            continue;
+          }
+        } else {
           for (const enemy of this.enemies) {
             const enemyDx = enemy.x - bullet.x;
             const enemyDy = enemy.y - bullet.y;
             const enemyDist = Math.sqrt(enemyDx * enemyDx + enemyDy * enemyDy);
             
-            if (enemyDist <= bullet.splashRadius) {
+            if (enemyDist < bulletSpeed + enemy.size) {
+              hit = true;
               enemy.health -= bullet.damage;
+              
+              if (bullet.slowEffect > 0) {
+                enemy.slowEndTime = Date.now() + bullet.slowDuration;
+              }
+              
               this.createHitEffect(enemy.x, enemy.y, bullet.color);
+              this.bullets.splice(i, 1);
+              break;
             }
-          }
-          this.createParticles(bullet.x, bullet.y, bullet.color, 20);
-        } else {
-          if (bullet.target && this.enemies.includes(bullet.target)) {
-            bullet.target.health -= bullet.damage;
-            
-            if (bullet.slowEffect > 0) {
-              bullet.target.slowEndTime = Date.now() + bullet.slowDuration;
-            }
-            
-            this.createHitEffect(bullet.target.x, bullet.target.y, bullet.color);
           }
         }
-        
-        this.bullets.splice(i, 1);
-      } else {
-        bullet.x += (dx / dist) * bullet.speed * dt * 0.1;
-        bullet.y += (dy / dist) * bullet.speed * dt * 0.1;
+      }
+      
+      if (!hit) {
+        if (dist < bulletSpeed + 1) {
+          this.bullets.splice(i, 1);
+        } else {
+          bullet.x += (dx / dist) * bulletSpeed;
+          bullet.y += (dy / dist) * bulletSpeed;
+        }
       }
     }
   }
@@ -531,7 +586,10 @@ class TowerDefenseGame {
   }
   
   renderGrid() {
-    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    this.ctx.fillStyle = 'rgba(20, 30, 50, 0.9)';
+    this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    
+    this.ctx.strokeStyle = 'rgba(100, 150, 200, 0.3)';
     this.ctx.lineWidth = 1;
     
     for (let x = 0; x <= this.currentLevel.gridWidth; x++) {
@@ -547,23 +605,39 @@ class TowerDefenseGame {
       this.ctx.lineTo(this.canvas.width, y * this.cellSize);
       this.ctx.stroke();
     }
+    
+    for (let x = 0; x < this.currentLevel.gridWidth; x++) {
+      for (let y = 0; y < this.currentLevel.gridHeight; y++) {
+        const isPath = this.currentLevel.path.some(p => p.x === x && p.y === y);
+        if (!isPath) {
+          this.ctx.fillStyle = 'rgba(50, 80, 60, 0.3)';
+          this.ctx.fillRect(
+            x * this.cellSize + 1,
+            y * this.cellSize + 1,
+            this.cellSize - 2,
+            this.cellSize - 2
+          );
+        }
+      }
+    }
   }
   
   renderPath() {
     const path = this.currentLevel.path;
     
-    this.ctx.fillStyle = 'rgba(44, 62, 80, 0.8)';
+    this.ctx.fillStyle = 'rgba(139, 90, 43, 0.8)';
     for (const point of path) {
       this.ctx.fillRect(
-        point.x * this.cellSize + 2,
-        point.y * this.cellSize + 2,
-        this.cellSize - 4,
-        this.cellSize - 4
+        point.x * this.cellSize,
+        point.y * this.cellSize,
+        this.cellSize,
+        this.cellSize
       );
     }
     
-    this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    this.ctx.strokeStyle = 'rgba(210, 180, 140, 0.6)';
     this.ctx.lineWidth = 2;
+    this.ctx.setLineDash([5, 5]);
     this.ctx.beginPath();
     
     for (let i = 0; i < path.length; i++) {
@@ -578,30 +652,55 @@ class TowerDefenseGame {
       }
     }
     this.ctx.stroke();
+    this.ctx.setLineDash([]);
     
     const startPoint = path[0];
     const endPoint = path[path.length - 1];
+    
+    this.ctx.fillStyle = 'rgba(39, 174, 96, 0.3)';
+    this.ctx.fillRect(
+      startPoint.x * this.cellSize,
+      startPoint.y * this.cellSize,
+      this.cellSize,
+      this.cellSize
+    );
     
     this.ctx.fillStyle = '#27ae60';
     this.ctx.beginPath();
     this.ctx.arc(
       startPoint.x * this.cellSize + this.cellSize / 2,
       startPoint.y * this.cellSize + this.cellSize / 2,
-      10, 0, Math.PI * 2
+      15, 0, Math.PI * 2
     );
     this.ctx.fill();
+    
+    this.ctx.strokeStyle = '#fff';
+    this.ctx.lineWidth = 2;
+    this.ctx.stroke();
+    
+    this.ctx.fillStyle = 'rgba(231, 76, 60, 0.3)';
+    this.ctx.fillRect(
+      endPoint.x * this.cellSize,
+      endPoint.y * this.cellSize,
+      this.cellSize,
+      this.cellSize
+    );
     
     this.ctx.fillStyle = '#e74c3c';
     this.ctx.beginPath();
     this.ctx.arc(
       endPoint.x * this.cellSize + this.cellSize / 2,
       endPoint.y * this.cellSize + this.cellSize / 2,
-      10, 0, Math.PI * 2
+      15, 0, Math.PI * 2
     );
     this.ctx.fill();
     
+    this.ctx.strokeStyle = '#fff';
+    this.ctx.lineWidth = 2;
+    this.ctx.stroke();
+    
     this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 12px Arial';
+    this.ctx.font = 'bold 14px Arial';
     this.ctx.textAlign = 'center';
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText('S', startPoint.x * this.cellSize + this.cellSize / 2, startPoint.y * this.cellSize + this.cellSize / 2);
@@ -661,24 +760,42 @@ class TowerDefenseGame {
       
       this.ctx.restore();
       
-      const healthBarWidth = 30;
-      const healthBarHeight = 4;
+      const healthBarWidth = 36;
+      const healthBarHeight = 6;
       const healthPercent = enemy.health / enemy.maxHealth;
+      const barY = enemy.y - enemy.size - 14;
       
-      this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+      this.ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+      this.ctx.fillRect(
+        enemy.x - healthBarWidth / 2 - 1,
+        barY - 1,
+        healthBarWidth + 2,
+        healthBarHeight + 2
+      );
+      
+      this.ctx.fillStyle = 'rgba(100, 100, 100, 0.9)';
       this.ctx.fillRect(
         enemy.x - healthBarWidth / 2,
-        enemy.y - enemy.size - 10,
+        barY,
         healthBarWidth,
         healthBarHeight
       );
       
-      const healthColor = healthPercent > 0.5 ? '#27ae60' : healthPercent > 0.25 ? '#f39c12' : '#e74c3c';
+      const healthColor = healthPercent > 0.5 ? '#2ecc71' : healthPercent > 0.25 ? '#f39c12' : '#e74c3c';
       this.ctx.fillStyle = healthColor;
       this.ctx.fillRect(
         enemy.x - healthBarWidth / 2,
-        enemy.y - enemy.size - 10,
+        barY,
         healthBarWidth * healthPercent,
+        healthBarHeight
+      );
+      
+      this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+      this.ctx.lineWidth = 1;
+      this.ctx.strokeRect(
+        enemy.x - healthBarWidth / 2,
+        barY,
+        healthBarWidth,
         healthBarHeight
       );
     }

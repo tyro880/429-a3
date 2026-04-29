@@ -362,7 +362,7 @@
         "delay": 600
       }
     ],
-    "startGold": 200,
-    "baseHealth": 15
+    "startGold": 150,
+    "baseHealth": 20
   }
 }
