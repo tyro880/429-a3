@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 
 const app = express();
-const PORT = 3000;
+const PORT = 3001;
 
 app.use(cors());
 app.use(express.json());
@@ -136,4 +136,5 @@ app.post('/api/leaderboard', (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`塔防游戏服务器运行在 http://localhost:${PORT}`);
+  console.log(`请在浏览器中打开: http://localhost:${PORT}`);
 });
