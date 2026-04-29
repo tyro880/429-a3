@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>经典塔防游戏</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="game-container">
+    <header class="game-header">
+      <h1>经典塔防游戏</h1>
+      <div class="game-stats">
+        <div class="stat">
+          <span class="stat-label">关卡:</span>
+          <span id="level-name" class="stat-value">选择关卡</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">波次:</span>
+          <span id="current-wave" class="stat-value">0/5</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">金币:</span>
+          <span id="gold" class="stat-value">150</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">基地血量:</span>
+          <span id="base-health" class="stat-value">20</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">分数:</span>
+          <span id="score" class="stat-value">0</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="game-main">
+      <div class="game-canvas-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="game-overlay" class="game-overlay hidden">
+          <div class="overlay-content">
+            <h2 id="overlay-title">游戏结束</h2>
+            <p id="overlay-message">你的基地被摧毁了！</p>
+            <div class="overlay-buttons">
+              <button id="restart-btn" class="btn btn-primary">重新开始</button>
+              <button id="menu-btn" class="btn btn-secondary">返回菜单</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="game-sidebar">
+        <div class="sidebar-section">
+          <h3>关卡选择</h3>
+          <div id="level-selection" class="level-selection">
+            <button class="level-btn" data-level="1">关卡 1: 新手村</button>
+            <button class="level-btn" data-level="2">关卡 2: 进阶挑战</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>塔防选择</h3>
+          <div id="tower-selection" class="tower-selection">
+            <button class="tower-btn" data-tower="arrow">
+              <div class="tower-icon arrow-icon"></div>
+              <div class="tower-info">
+                <div class="tower-name">箭塔</div>
+                <div class="tower-desc">单点攻击</div>
+                <div class="tower-cost">50 金币</div>
+              </div>
+            </button>
+            <button class="tower-btn" data-tower="cannon">
+              <div class="tower-icon cannon-icon"></div>
+              <div class="tower-info">
+                <div class="tower-name">炮塔</div>
+                <div class="tower-desc">群伤攻击</div>
+                <div class="tower-cost">100 金币</div>
+              </div>
+            </button>
+            <button class="tower-btn" data-tower="ice">
+              <div class="tower-icon ice-icon"></div>
+              <div class="tower-info">
+                <div class="tower-name">冰塔</div>
+                <div class="tower-desc">减速效果</div>
+                <div class="tower-cost">75 金币</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>游戏控制</h3>
+          <div class="control-buttons">
+            <button id="start-wave-btn" class="btn btn-success">开始波次</button>
+            <button id="pause-btn" class="btn btn-warning">暂停</button>
+            <button id="speed-btn" class="btn btn-info">1x 速度</button>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>排行榜</h3>
+          <div id="leaderboard" class="leaderboard">
+            <div class="leaderboard-loading">加载中...</div>
+          </div>
+          <div class="submit-score">
+            <input type="text" id="player-name" placeholder="输入你的名字" maxlength="10">
+            <button id="submit-score-btn" class="btn btn-primary" disabled>提交分数</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
