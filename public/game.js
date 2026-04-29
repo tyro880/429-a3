@@ -1,3 +1,52 @@
+const LEVEL_DATA = {
+  1: {
+    name: "新手村",
+    gridWidth: 16,
+    gridHeight: 12,
+    path: [
+      {x: 0, y: 5}, {x: 1, y: 5}, {x: 2, y: 5}, {x: 3, y: 5}, {x: 4, y: 5},
+      {x: 4, y: 4}, {x: 4, y: 3}, {x: 4, y: 2},
+      {x: 5, y: 2}, {x: 6, y: 2}, {x: 7, y: 2}, {x: 8, y: 2},
+      {x: 8, y: 3}, {x: 8, y: 4}, {x: 8, y: 5}, {x: 8, y: 6}, {x: 8, y: 7},
+      {x: 9, y: 7}, {x: 10, y: 7}, {x: 11, y: 7},
+      {x: 11, y: 6}, {x: 11, y: 5}, {x: 11, y: 4},
+      {x: 12, y: 4}, {x: 13, y: 4}, {x: 14, y: 4}, {x: 15, y: 4}
+    ],
+    availableTowers: ['arrow', 'cannon', 'ice'],
+    waves: [
+      {enemies: [{type: 'basic', count: 5}], delay: 1200},
+      {enemies: [{type: 'basic', count: 8}], delay: 1000},
+      {enemies: [{type: 'basic', count: 5}, {type: 'fast', count: 3}], delay: 1000},
+      {enemies: [{type: 'fast', count: 6}, {type: 'tank', count: 2}], delay: 800},
+      {enemies: [{type: 'tank', count: 3}, {type: 'fast', count: 4}, {type: 'boss', count: 1}], delay: 1000}
+    ],
+    startGold: 150,
+    baseHealth: 20
+  },
+  2: {
+    name: "进阶挑战",
+    gridWidth: 16,
+    gridHeight: 12,
+    path: [
+      {x: 0, y: 2}, {x: 1, y: 2}, {x: 2, y: 2}, {x: 3, y: 2},
+      {x: 3, y: 3}, {x: 3, y: 4}, {x: 3, y: 5}, {x: 3, y: 6}, {x: 3, y: 7}, {x: 3, y: 8}, {x: 3, y: 9},
+      {x: 4, y: 9}, {x: 5, y: 9}, {x: 6, y: 9}, {x: 7, y: 9}, {x: 8, y: 9}, {x: 9, y: 9}, {x: 10, y: 9}, {x: 11, y: 9},
+      {x: 11, y: 8}, {x: 11, y: 7}, {x: 11, y: 6}, {x: 11, y: 5}, {x: 11, y: 4}, {x: 11, y: 3}, {x: 11, y: 2},
+      {x: 12, y: 2}, {x: 13, y: 2}, {x: 14, y: 2}, {x: 15, y: 2}
+    ],
+    availableTowers: ['arrow', 'cannon', 'ice'],
+    waves: [
+      {enemies: [{type: 'basic', count: 10}], delay: 1000},
+      {enemies: [{type: 'fast', count: 12}], delay: 800},
+      {enemies: [{type: 'tank', count: 5}, {type: 'basic', count: 5}], delay: 1000},
+      {enemies: [{type: 'basic', count: 8}, {type: 'fast', count: 10}, {type: 'tank', count: 2}], delay: 600},
+      {enemies: [{type: 'tank', count: 5}, {type: 'fast', count: 8}, {type: 'boss', count: 2}], delay: 800}
+    ],
+    startGold: 150,
+    baseHealth: 20
+  }
+};
+
 class TowerDefenseGame {
   constructor() {
     this.canvas = document.getElementById('gameCanvas');
@@ -110,9 +159,24 @@ class TowerDefenseGame {
   }
   
   init() {
+    this.setupCanvas();
     this.setupEventListeners();
     this.loadLeaderboard();
     this.gameLoop(0);
+  }
+  
+  setupCanvas() {
+    const container = this.canvas.parentElement;
+    const containerStyle = window.getComputedStyle(container);
+    const padding = parseFloat(containerStyle.paddingLeft) + parseFloat(containerStyle.paddingRight);
+    
+    const containerWidth = container.clientWidth - padding;
+    const containerHeight = 600;
+    
+    this.canvas.width = Math.max(containerWidth, 800);
+    this.canvas.height = containerHeight;
+    
+    this.cellSize = Math.floor(Math.min(this.canvas.width / 16, this.canvas.height / 12));
   }
   
   setupEventListeners() {
@@ -126,6 +190,8 @@ class TowerDefenseGame {
     
     this.canvas.addEventListener('click', (e) => this.handleCanvasClick(e));
     this.canvas.addEventListener('mousemove', (e) => this.handleCanvasMouseMove(e));
+    
+    window.addEventListener('resize', () => this.handleResize());
     
     document.getElementById('start-wave-btn').addEventListener('click', () => this.startWave());
     document.getElementById('pause-btn').addEventListener('click', () => this.togglePause());
@@ -141,22 +207,28 @@ class TowerDefenseGame {
     });
   }
   
-  async selectLevel(levelId) {
+  handleResize() {
+    this.setupCanvas();
+  }
+  
+  selectLevel(levelId) {
     this.levelId = levelId;
     
     document.querySelectorAll('.level-btn').forEach(btn => {
       btn.classList.toggle('selected', parseInt(btn.dataset.level) === levelId);
     });
     
-    try {
-      const response = await fetch(`/api/levels/${levelId}`);
-      this.currentLevel = await response.json();
-      this.resetGame();
-      this.gameState = 'ready';
-      this.updateUI();
-    } catch (error) {
-      console.error('Failed to load level:', error);
+    this.currentLevel = JSON.parse(JSON.stringify(LEVEL_DATA[levelId]));
+    
+    if (!this.currentLevel) {
+      console.error('Level not found:', levelId);
+      return;
     }
+    
+    this.setupCanvas();
+    this.resetGame();
+    this.gameState = 'ready';
+    this.updateUI();
   }
   
   selectTower(towerType) {
@@ -626,10 +698,10 @@ class TowerDefenseGame {
   }
   
   renderGrid() {
-    this.ctx.fillStyle = 'rgba(20, 30, 50, 0.9)';
+    this.ctx.fillStyle = 'rgba(20, 30, 50, 0.95)';
     this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     
-    this.ctx.strokeStyle = 'rgba(100, 150, 200, 0.3)';
+    this.ctx.strokeStyle = 'rgba(128, 128, 128, 0.4)';
     this.ctx.lineWidth = 1;
     
     for (let x = 0; x <= this.currentLevel.gridWidth; x++) {
@@ -650,7 +722,7 @@ class TowerDefenseGame {
       for (let y = 0; y < this.currentLevel.gridHeight; y++) {
         const isPath = this.currentLevel.path.some(p => p.x === x && p.y === y);
         if (!isPath) {
-          this.ctx.fillStyle = 'rgba(50, 80, 60, 0.3)';
+          this.ctx.fillStyle = 'rgba(50, 80, 60, 0.2)';
           this.ctx.fillRect(
             x * this.cellSize + 1,
             y * this.cellSize + 1,
@@ -665,7 +737,7 @@ class TowerDefenseGame {
   renderPath() {
     const path = this.currentLevel.path;
     
-    this.ctx.fillStyle = 'rgba(139, 90, 43, 0.8)';
+    this.ctx.fillStyle = 'rgba(100, 80, 60, 0.6)';
     for (const point of path) {
       this.ctx.fillRect(
         point.x * this.cellSize,
@@ -675,9 +747,11 @@ class TowerDefenseGame {
       );
     }
     
-    this.ctx.strokeStyle = 'rgba(210, 180, 140, 0.6)';
-    this.ctx.lineWidth = 2;
-    this.ctx.setLineDash([5, 5]);
+    this.ctx.strokeStyle = '#feca57';
+    this.ctx.lineWidth = Math.max(4, this.cellSize / 8);
+    this.ctx.lineCap = 'round';
+    this.ctx.lineJoin = 'round';
+    this.ctx.setLineDash([]);
     this.ctx.beginPath();
     
     for (let i = 0; i < path.length; i++) {
@@ -692,12 +766,15 @@ class TowerDefenseGame {
       }
     }
     this.ctx.stroke();
-    this.ctx.setLineDash([]);
+    
+    this.ctx.strokeStyle = 'rgba(254, 202, 87, 0.3)';
+    this.ctx.lineWidth = Math.max(8, this.cellSize / 4);
+    this.ctx.stroke();
     
     const startPoint = path[0];
     const endPoint = path[path.length - 1];
     
-    this.ctx.fillStyle = 'rgba(39, 174, 96, 0.3)';
+    this.ctx.fillStyle = 'rgba(46, 204, 113, 0.3)';
     this.ctx.fillRect(
       startPoint.x * this.cellSize,
       startPoint.y * this.cellSize,
@@ -705,18 +782,28 @@ class TowerDefenseGame {
       this.cellSize
     );
     
-    this.ctx.fillStyle = '#27ae60';
-    this.ctx.beginPath();
-    this.ctx.arc(
-      startPoint.x * this.cellSize + this.cellSize / 2,
-      startPoint.y * this.cellSize + this.cellSize / 2,
-      15, 0, Math.PI * 2
+    this.ctx.fillStyle = '#2ecc71';
+    this.ctx.fillRect(
+      startPoint.x * this.cellSize + this.cellSize * 0.15,
+      startPoint.y * this.cellSize + this.cellSize * 0.15,
+      this.cellSize * 0.7,
+      this.cellSize * 0.7
     );
-    this.ctx.fill();
     
     this.ctx.strokeStyle = '#fff';
     this.ctx.lineWidth = 2;
-    this.ctx.stroke();
+    this.ctx.strokeRect(
+      startPoint.x * this.cellSize + this.cellSize * 0.15,
+      startPoint.y * this.cellSize + this.cellSize * 0.15,
+      this.cellSize * 0.7,
+      this.cellSize * 0.7
+    );
+    
+    this.ctx.fillStyle = '#fff';
+    this.ctx.font = `bold ${Math.max(10, this.cellSize / 4)}px Microsoft YaHei, Arial`;
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText('起点', startPoint.x * this.cellSize + this.cellSize / 2, startPoint.y * this.cellSize + this.cellSize / 2);
     
     this.ctx.fillStyle = 'rgba(231, 76, 60, 0.3)';
     this.ctx.fillRect(
@@ -727,24 +814,24 @@ class TowerDefenseGame {
     );
     
     this.ctx.fillStyle = '#e74c3c';
-    this.ctx.beginPath();
-    this.ctx.arc(
-      endPoint.x * this.cellSize + this.cellSize / 2,
-      endPoint.y * this.cellSize + this.cellSize / 2,
-      15, 0, Math.PI * 2
+    this.ctx.fillRect(
+      endPoint.x * this.cellSize + this.cellSize * 0.15,
+      endPoint.y * this.cellSize + this.cellSize * 0.15,
+      this.cellSize * 0.7,
+      this.cellSize * 0.7
     );
-    this.ctx.fill();
     
     this.ctx.strokeStyle = '#fff';
     this.ctx.lineWidth = 2;
-    this.ctx.stroke();
+    this.ctx.strokeRect(
+      endPoint.x * this.cellSize + this.cellSize * 0.15,
+      endPoint.y * this.cellSize + this.cellSize * 0.15,
+      this.cellSize * 0.7,
+      this.cellSize * 0.7
+    );
     
     this.ctx.fillStyle = '#fff';
-    this.ctx.font = 'bold 14px Arial';
-    this.ctx.textAlign = 'center';
-    this.ctx.textBaseline = 'middle';
-    this.ctx.fillText('S', startPoint.x * this.cellSize + this.cellSize / 2, startPoint.y * this.cellSize + this.cellSize / 2);
-    this.ctx.fillText('E', endPoint.x * this.cellSize + this.cellSize / 2, endPoint.y * this.cellSize + this.cellSize / 2);
+    this.ctx.fillText('基地', endPoint.x * this.cellSize + this.cellSize / 2, endPoint.y * this.cellSize + this.cellSize / 2);
   }
   
   renderTowers() {
@@ -754,7 +841,7 @@ class TowerDefenseGame {
       
       this.ctx.fillStyle = tower.color;
       this.ctx.beginPath();
-      this.ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      this.ctx.arc(0, 0, Math.min(18, this.cellSize / 2.5), 0, Math.PI * 2);
       this.ctx.fill();
       
       this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
@@ -789,7 +876,7 @@ class TowerDefenseGame {
       
       this.ctx.fillStyle = enemy.color;
       this.ctx.beginPath();
-      this.ctx.arc(0, 0, enemy.size, 0, Math.PI * 2);
+      this.ctx.arc(0, 0, Math.min(enemy.size, this.cellSize / 2.5), 0, Math.PI * 2);
       this.ctx.fill();
       
       this.ctx.shadowBlur = 0;
@@ -800,7 +887,7 @@ class TowerDefenseGame {
       
       this.ctx.restore();
       
-      const healthBarWidth = 36;
+      const healthBarWidth = Math.min(36, this.cellSize * 0.7);
       const healthBarHeight = 6;
       const healthPercent = enemy.health / enemy.maxHealth;
       const barY = enemy.y - enemy.size - 14;
@@ -898,7 +985,7 @@ class TowerDefenseGame {
     this.ctx.globalAlpha = 0.6;
     this.ctx.fillStyle = canBuild ? towerType.color : '#e74c3c';
     this.ctx.beginPath();
-    this.ctx.arc(centerX, centerY, 18, 0, Math.PI * 2);
+    this.ctx.arc(centerX, centerY, Math.min(18, this.cellSize / 2.5), 0, Math.PI * 2);
     this.ctx.fill();
     this.ctx.globalAlpha = 1;
   }
@@ -917,7 +1004,7 @@ class TowerDefenseGame {
     this.ctx.textBaseline = 'middle';
     this.ctx.fillText(`下一波倒计时: ${remainingSeconds} 秒`, this.canvas.width / 2, this.canvas.height - 40);
     
-    const progressWidth = 300;
+    const progressWidth = Math.min(300, this.canvas.width / 2);
     const progressHeight = 8;
     const progressX = (this.canvas.width - progressWidth) / 2;
     const progressY = this.canvas.height - 25;
