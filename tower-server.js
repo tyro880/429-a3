@@ -36,11 +36,11 @@ function initDataFiles() {
         ],
         availableTowers: ['arrow', 'cannon', 'ice'],
         waves: [
-          {enemies: [{type: 'basic', count: 5}], delay: 1000},
-          {enemies: [{type: 'basic', count: 8}], delay: 800},
-          {enemies: [{type: 'basic', count: 5}, {type: 'fast', count: 3}], delay: 800},
-          {enemies: [{type: 'fast', count: 8}], delay: 600},
-          {enemies: [{type: 'tank', count: 3}, {type: 'basic', count: 5}], delay: 800}
+          {enemies: [{type: 'basic', count: 5}], delay: 1200},
+          {enemies: [{type: 'basic', count: 8}], delay: 1000},
+          {enemies: [{type: 'basic', count: 5}, {type: 'fast', count: 3}], delay: 1000},
+          {enemies: [{type: 'fast', count: 6}, {type: 'tank', count: 2}], delay: 800},
+          {enemies: [{type: 'tank', count: 3}, {type: 'fast', count: 4}, {type: 'boss', count: 1}], delay: 1000}
         ],
         startGold: 150,
         baseHealth: 20
@@ -58,11 +58,11 @@ function initDataFiles() {
         ],
         availableTowers: ['arrow', 'cannon', 'ice'],
         waves: [
-          {enemies: [{type: 'basic', count: 8}], delay: 800},
-          {enemies: [{type: 'fast', count: 10}], delay: 600},
-          {enemies: [{type: 'tank', count: 5}], delay: 1000},
-          {enemies: [{type: 'basic', count: 10}, {type: 'fast', count: 8}], delay: 500},
-          {enemies: [{type: 'tank', count: 5}, {type: 'fast', count: 10}], delay: 600}
+          {enemies: [{type: 'basic', count: 10}], delay: 1000},
+          {enemies: [{type: 'fast', count: 12}], delay: 800},
+          {enemies: [{type: 'tank', count: 5}, {type: 'basic', count: 5}], delay: 1000},
+          {enemies: [{type: 'basic', count: 8}, {type: 'fast', count: 10}, {type: 'tank', count: 2}], delay: 600},
+          {enemies: [{type: 'tank', count: 5}, {type: 'fast', count: 8}, {type: 'boss', count: 2}], delay: 800}
         ],
         startGold: 150,
         baseHealth: 20

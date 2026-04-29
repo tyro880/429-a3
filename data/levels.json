@@ -126,7 +126,7 @@
             "count": 5
           }
         ],
-        "delay": 1000
+        "delay": 1200
       },
       {
         "enemies": [
@@ -135,7 +135,7 @@
             "count": 8
           }
         ],
-        "delay": 800
+        "delay": 1000
       },
       {
         "enemies": [
@@ -148,16 +148,20 @@
             "count": 3
           }
         ],
-        "delay": 800
+        "delay": 1000
       },
       {
         "enemies": [
           {
             "type": "fast",
-            "count": 8
+            "count": 6
+          },
+          {
+            "type": "tank",
+            "count": 2
           }
         ],
-        "delay": 600
+        "delay": 800
       },
       {
         "enemies": [
@@ -166,11 +170,15 @@
             "count": 3
           },
           {
-            "type": "basic",
-            "count": 5
+            "type": "fast",
+            "count": 4
+          },
+          {
+            "type": "boss",
+            "count": 1
           }
         ],
-        "delay": 800
+        "delay": 1000
       }
     ],
     "startGold": 150,
@@ -312,7 +320,16 @@
         "enemies": [
           {
             "type": "basic",
-            "count": 8
+            "count": 10
+          }
+        ],
+        "delay": 1000
+      },
+      {
+        "enemies": [
+          {
+            "type": "fast",
+            "count": 12
           }
         ],
         "delay": 800
@@ -320,16 +337,11 @@
       {
         "enemies": [
           {
-            "type": "fast",
-            "count": 10
-          }
-        ],
-        "delay": 600
-      },
-      {
-        "enemies": [
-          {
             "type": "tank",
+            "count": 5
+          },
+          {
+            "type": "basic",
             "count": 5
           }
         ],
@@ -339,14 +351,18 @@
         "enemies": [
           {
             "type": "basic",
-            "count": 10
+            "count": 8
           },
           {
             "type": "fast",
-            "count": 8
+            "count": 10
+          },
+          {
+            "type": "tank",
+            "count": 2
           }
         ],
-        "delay": 500
+        "delay": 600
       },
       {
         "enemies": [
@@ -356,10 +372,14 @@
           },
           {
             "type": "fast",
-            "count": 10
+            "count": 8
+          },
+          {
+            "type": "boss",
+            "count": 2
           }
         ],
-        "delay": 600
+        "delay": 800
       }
     ],
     "startGold": 150,

@@ -23,6 +23,9 @@ class TowerDefenseGame {
     this.isPaused = false;
     this.gameSpeed = 1;
     this.waveInProgress = false;
+    this.waveCooldownTimer = 0;
+    this.waveCooldownTotal = 3000;
+    this.isWaveCooldown = false;
     
     this.towerTypes = {
       arrow: {
@@ -67,26 +70,38 @@ class TowerDefenseGame {
       basic: {
         name: '小兵',
         health: 100,
-        speed: 1.5,
+        speed: 1.0,
         reward: 10,
         color: '#e74c3c',
-        size: 16
+        size: 16,
+        damage: 1
       },
       fast: {
         name: '疾风',
         health: 60,
-        speed: 2.5,
+        speed: 1.8,
         reward: 15,
         color: '#f39c12',
-        size: 12
+        size: 12,
+        damage: 1
       },
       tank: {
         name: '重甲',
         health: 300,
-        speed: 0.8,
+        speed: 0.6,
         reward: 30,
         color: '#9b59b6',
-        size: 22
+        size: 22,
+        damage: 1
+      },
+      boss: {
+        name: 'Boss',
+        health: 800,
+        speed: 0.5,
+        reward: 100,
+        color: '#e91e63',
+        size: 28,
+        damage: 2
       }
     };
     
@@ -158,7 +173,7 @@ class TowerDefenseGame {
   }
   
   handleCanvasClick(e) {
-    if (this.gameState !== 'ready' && this.gameState !== 'playing') return;
+    if (this.gameState !== 'ready' && this.gameState !== 'playing' && this.gameState !== 'waveCooldown') return;
     if (!this.selectedTowerType) return;
     
     const rect = this.canvas.getBoundingClientRect();
@@ -177,7 +192,7 @@ class TowerDefenseGame {
   }
   
   handleCanvasMouseMove(e) {
-    if (this.gameState !== 'ready' && this.gameState !== 'playing') return;
+    if (this.gameState !== 'ready' && this.gameState !== 'playing' && this.gameState !== 'waveCooldown') return;
     
     const rect = this.canvas.getBoundingClientRect();
     const scaleX = this.canvas.width / rect.width;
@@ -238,7 +253,7 @@ class TowerDefenseGame {
   }
   
   startWave() {
-    if (this.waveInProgress || this.currentWave >= this.maxWaves) return;
+    if (this.waveInProgress || this.currentWave >= this.maxWaves || this.isWaveCooldown) return;
     
     this.currentWave++;
     this.waveInProgress = true;
@@ -265,11 +280,16 @@ class TowerDefenseGame {
   
   spawnEnemy(type) {
     const enemyType = this.enemyTypes[type];
-    const startPoint = this.currentLevel.path[0];
+    const path = this.currentLevel.path;
+    const startPoint = path[0];
+    const nextPoint = path.length > 1 ? path[1] : path[0];
+    
+    const spawnX = startPoint.x * this.cellSize + this.cellSize / 2;
+    const spawnY = startPoint.y * this.cellSize + this.cellSize / 2;
     
     const enemy = {
-      x: startPoint.x * this.cellSize + this.cellSize / 2,
-      y: startPoint.y * this.cellSize + this.cellSize / 2,
+      x: spawnX,
+      y: spawnY,
       type,
       health: enemyType.health,
       maxHealth: enemyType.health,
@@ -278,9 +298,9 @@ class TowerDefenseGame {
       reward: enemyType.reward,
       color: enemyType.color,
       size: enemyType.size,
+      damage: enemyType.damage || 1,
       pathIndex: 0,
-      slowEndTime: 0,
-      ...enemyType
+      slowEndTime: 0
     };
     
     this.enemies.push(enemy);
@@ -297,6 +317,15 @@ class TowerDefenseGame {
     
     const dt = deltaTime * this.gameSpeed;
     
+    if (this.isWaveCooldown) {
+      this.waveCooldownTimer -= dt;
+      if (this.waveCooldownTimer <= 0) {
+        this.isWaveCooldown = false;
+        this.waveCooldownTimer = 0;
+        this.updateUI();
+      }
+    }
+    
     this.updateEnemies(dt);
     this.updateTowers(dt);
     this.updateBullets(dt);
@@ -309,18 +338,24 @@ class TowerDefenseGame {
       if (this.currentWave >= this.maxWaves) {
         this.gameState = 'victory';
         this.showGameOver(true);
+      } else {
+        this.isWaveCooldown = true;
+        this.waveCooldownTimer = this.waveCooldownTotal;
+        this.gameState = 'waveCooldown';
       }
       
       this.updateUI();
     }
     
-    if (this.baseHealth <= 0) {
+    if (this.baseHealth <= 0 && this.gameState !== 'gameover') {
       this.gameState = 'gameover';
       this.showGameOver(false);
     }
   }
   
   updateEnemies(dt) {
+    const path = this.currentLevel.path;
+    
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
       
@@ -329,8 +364,9 @@ class TowerDefenseGame {
         currentSpeed = enemy.baseSpeed * 0.5;
       }
       
-      if (enemy.pathIndex < this.currentLevel.path.length) {
-        const targetPoint = this.currentLevel.path[enemy.pathIndex];
+      if (enemy.pathIndex < path.length - 1) {
+        const nextPointIndex = enemy.pathIndex + 1;
+        const targetPoint = path[nextPointIndex];
         const targetX = targetPoint.x * this.cellSize + this.cellSize / 2;
         const targetY = targetPoint.y * this.cellSize + this.cellSize / 2;
         
@@ -338,18 +374,18 @@ class TowerDefenseGame {
         const dy = targetY - enemy.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
         
-        const moveSpeed = currentSpeed * dt * 0.06;
+        const moveSpeed = currentSpeed * dt * 0.05;
         
         if (dist < moveSpeed + 1) {
           enemy.x = targetX;
           enemy.y = targetY;
-          enemy.pathIndex++;
+          enemy.pathIndex = nextPointIndex;
         } else {
           enemy.x += (dx / dist) * moveSpeed;
           enemy.y += (dy / dist) * moveSpeed;
         }
       } else {
-        this.baseHealth--;
+        this.baseHealth -= enemy.damage;
         this.enemies.splice(i, 1);
         this.updateUI();
         continue;
@@ -581,6 +617,10 @@ class TowerDefenseGame {
       
       if (this.selectedTowerType && this.mouseX !== undefined) {
         this.renderTowerPreview();
+      }
+      
+      if (this.isWaveCooldown) {
+        this.renderWaveCooldown();
       }
     }
   }
@@ -863,6 +903,35 @@ class TowerDefenseGame {
     this.ctx.globalAlpha = 1;
   }
   
+  renderWaveCooldown() {
+    const remainingSeconds = Math.ceil(this.waveCooldownTimer / 1000);
+    
+    this.ctx.save();
+    
+    this.ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    this.ctx.fillRect(0, this.canvas.height - 80, this.canvas.width, 80);
+    
+    this.ctx.fillStyle = '#feca57';
+    this.ctx.font = 'bold 24px Microsoft YaHei, Arial';
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillText(`下一波倒计时: ${remainingSeconds} 秒`, this.canvas.width / 2, this.canvas.height - 40);
+    
+    const progressWidth = 300;
+    const progressHeight = 8;
+    const progressX = (this.canvas.width - progressWidth) / 2;
+    const progressY = this.canvas.height - 25;
+    
+    this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    this.ctx.fillRect(progressX, progressY, progressWidth, progressHeight);
+    
+    const progress = 1 - (this.waveCooldownTimer / this.waveCooldownTotal);
+    this.ctx.fillStyle = '#48dbfb';
+    this.ctx.fillRect(progressX, progressY, progressWidth * progress, progressHeight);
+    
+    this.ctx.restore();
+  }
+  
   togglePause() {
     this.isPaused = !this.isPaused;
     document.getElementById('pause-btn').textContent = this.isPaused ? '继续' : '暂停';
@@ -889,11 +958,11 @@ class TowerDefenseGame {
     if (isVictory) {
       title.textContent = '胜利！';
       title.style.color = '#2ecc71';
-      message.textContent = `恭喜通关！最终得分: ${this.score}`;
+      message.innerHTML = `恭喜通关！<br>最终得分: <span style="color: #feca57; font-size: 1.5em;">${this.score}</span><br>到达波次: <span style="color: #48dbfb;">第 ${this.currentWave} 波</span>`;
     } else {
       title.textContent = '游戏结束';
       title.style.color = '#e74c3c';
-      message.textContent = `基地被摧毁！最终得分: ${this.score}`;
+      message.innerHTML = `基地被摧毁！<br>最终得分: <span style="color: #feca57; font-size: 1.5em;">${this.score}</span><br>到达波次: <span style="color: #48dbfb;">第 ${this.currentWave} 波</span>`;
     }
     
     document.getElementById('submit-score-btn').disabled = false;
@@ -901,9 +970,35 @@ class TowerDefenseGame {
   
   restartGame() {
     document.getElementById('game-overlay').classList.add('hidden');
-    this.resetGame();
+    this.softResetGame();
     this.gameState = 'ready';
     this.updateUI();
+  }
+  
+  softResetGame() {
+    this.gold = this.currentLevel.startGold;
+    this.baseHealth = this.currentLevel.baseHealth;
+    this.score = 0;
+    this.currentWave = 0;
+    this.maxWaves = this.currentLevel.waves.length;
+    
+    this.enemies = [];
+    this.bullets = [];
+    this.particles = [];
+    
+    this.selectedTowerType = null;
+    this.isPaused = false;
+    this.gameSpeed = 1;
+    this.waveInProgress = false;
+    this.isWaveCooldown = false;
+    this.waveCooldownTimer = 0;
+    
+    document.querySelectorAll('.tower-btn').forEach(btn => {
+      btn.classList.remove('selected');
+    });
+    
+    document.getElementById('pause-btn').textContent = '暂停';
+    document.getElementById('speed-btn').textContent = '1x 速度';
   }
   
   showMenu() {
@@ -935,6 +1030,8 @@ class TowerDefenseGame {
     this.isPaused = false;
     this.gameSpeed = 1;
     this.waveInProgress = false;
+    this.isWaveCooldown = false;
+    this.waveCooldownTimer = 0;
     
     document.querySelectorAll('.tower-btn').forEach(btn => {
       btn.classList.remove('selected');
@@ -959,12 +1056,15 @@ class TowerDefenseGame {
     const startWaveBtn = document.getElementById('start-wave-btn');
     startWaveBtn.disabled = this.waveInProgress || 
                             this.currentWave >= this.maxWaves || 
-                            !this.currentLevel;
+                            !this.currentLevel ||
+                            this.isWaveCooldown;
     
     if (this.currentWave >= this.maxWaves) {
       startWaveBtn.textContent = '已通关';
     } else if (this.waveInProgress) {
       startWaveBtn.textContent = '波次进行中';
+    } else if (this.isWaveCooldown) {
+      startWaveBtn.textContent = '等待下一波';
     } else {
       startWaveBtn.textContent = '开始波次';
     }
